@@ -1,46 +1,19 @@
-# Проектирование данных
+# Project Documentation
 
-Эта папка используется для согласования данных и бизнес-правил до изменения генератора, dbt-моделей и отчётов.
+| Document | What it answers |
+| --- | --- |
+| [Business case](business_case.md) | Who uses the report, what decisions it supports and what the project delivers |
+| [Business rules](business_rules.md) | Agreed definitions, draft policies and implementation gaps |
+| [Data contract](data_contract.md) | Source fields, keys, relationships, grain and quality scenarios |
+| [Change workflow](change_workflow.md) | How to change a source, metric or report safely |
+| [Daily runbook](daily_runbook.md) | Start the warehouse, rebuild models and connect Power BI |
+| [Validation runbook](validation_runbook.md) | Check row counts, trace records and reconcile SQL with Power BI |
+| [Training programme](training_program.md) | Eight weeks of practical exercises and the next practice task |
+| [Git cheat sheet](git_cheatsheet.md) | Review and transfer changes across machines |
+| [Templates](templates/README.md) | Work item, metric specification, incident and release checklist |
+| [Evidence](evidence/) | Dated results tied to the code and dataset tested |
 
-## Документы
-
-- [business_case.md](business_case.md) — каноническая легенда, бизнес-ценность,
-  stakeholders, KPI framework и честные границы проекта.
-- [training_program.md](training_program.md) — восьминедельная симуляция
-  ежедневной работы Analytics Engineer / BI Developer.
-- [data_contract.md](data_contract.md) — grain, ключи, поля и связи исходных сущностей.
-- [business_rules.md](business_rules.md) — правила, по которым данные создаются и преобразуются.
-- [change_workflow.md](change_workflow.md) — порядок безопасного изменения структуры данных.
-- [daily_runbook.md](daily_runbook.md) — запуск, подключение, Git и типовая
-  диагностика Mac + Windows VM.
-- [validation_runbook.md](validation_runbook.md) — ручная и автоматическая
-  проверка от raw data до Power BI.
-
-Рабочие заготовки находятся в [`templates/`](templates/): work item, metric
-specification, incident report и release checklist.
-
-## Статусы решений
-
-- `DRAFT` — предложение для обсуждения.
-- `APPROVED` — правило согласовано и может быть реализовано.
-- `IMPLEMENTED` — правило реализовано и проверено.
-- `DEPRECATED` — правило больше не используется.
-
-Изменения, которые меняют бизнес-смысл или контракт, не должны начинаться, пока
-затронутые правила и поля не получили статус `APPROVED`. Исследовательский
-spike допустим, но его результат не должен попадать в certified reporting.
-
-## Порядок согласования сущностей
-
-1. `workspaces`
-2. `plans`
-3. `users`
-4. `subscriptions`
-5. `invoices`
-6. `sessions`
-7. `events`
-8. `fx_rates`
-
-Core contracts до `sessions` включительно описаны и реализованы. `events` и
-`fx_rates`, invoice currency fallback, authoritative FX date и as-of paid
-customer definition остаются предметом следующего согласования.
+`DRAFT` means a proposed definition. `APPROVED` records a business decision.
+`IMPLEMENTED` means the code exists with verification evidence. `DEPRECATED`
+marks a retired definition. Use the [current handoff](../summary.md) for the
+latest validation status.

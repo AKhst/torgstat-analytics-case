@@ -1,68 +1,39 @@
-# [TICKET-ID] Краткий результат задачи
+# [Ticket ID] Expected Outcome
 
 ## Business context
 
-- Requester:
-- Owner:
-- Stakeholders:
-- Какая проблема наблюдается:
-- Какое решение будет принято по результату:
-- Почему это важно сейчас:
+- Requester, owner and audience:
+- Observed problem:
+- Business question and decision:
+- Current and expected behaviour:
 
-## Definition of Ready
+## Definition of ready
 
-- Business question:
-- Metric/rule owner:
-- Source system и таблицы:
-- Grain входа:
-- Grain результата:
-- Reporting date:
-- Filters и exclusions:
-- Зависимые dashboards/models:
-- Ссылка на согласованное правило или decision:
-
-## Scope
-
-### In scope
-
--
-
-### Out of scope
-
--
+- Source models and links to approved decisions:
+- Input and output grain:
+- Date, units, filters and exclusions:
+- Affected dashboards or models:
+- Scope and exclusions:
 
 ## Acceptance criteria
 
-1. Given ..., when ..., then ...
-2. SQL/dbt результат:
-3. Power BI поведение:
-4. DQ и lineage:
-5. Documentation:
+1. Given the input state, specify the expected result after the change.
+2. Name the dbt test or SQL comparison that proves the result.
+3. Specify the report behaviour, where applicable.
+4. State how quality issues and source lineage remain visible.
 
-## Implementation notes
+## Implementation and evidence
 
-- Branch: `feature/<ticket-id>-<short-name>`
-- Изменяемые слои:
-- Rollback:
-- Риски и assumptions:
-
-## Validation evidence
-
-- [ ] Source/raw control
-- [ ] Staging control
-- [ ] Mart reconciliation
-- [ ] dbt tests/build
-- [ ] DAX ↔ SQL reconciliation
-- [ ] Filter and interaction check
-- [ ] Business-ID trace
-- [ ] `git diff --cached` review
-
-Evidence links/values:
+- Branch and changed layers:
+- Risks, assumptions and recovery:
+- dbt and SQL results:
+- DAX, filters and visual interaction results:
+- Business IDs traced:
+- Staged diff reviewed:
 
 ## Handoff
 
-- Что изменилось:
-- Что не изменилось:
+- Change and its impact:
 - Known limitations:
-- Reviewer/UAT owner:
+- Reviewer and acceptance result:
 - Release decision:

@@ -1,5 +1,8 @@
 # QA-103 Core Metrics Certification Evidence
 
+This file records the August checkpoint. Use the [current handoff](../../summary.md)
+for the latest build evidence and the Desktop checks against the current report.
+
 ## Status
 
 - Date: `2026-08-04`

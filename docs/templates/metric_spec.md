@@ -1,54 +1,32 @@
-# Metric specification: [Metric Name]
+# Metric Specification for [Metric Name]
 
-## Decision contract
+## Decision
 
-- Business question:
-- Решение, которое поддерживает метрика:
-- Business owner:
-- Technical owner:
-- Статус: `DRAFT | APPROVED | IMPLEMENTED | DEPRECATED`
+- Business question and decision:
+- Business owner and technical owner:
+- Status (`DRAFT`, `APPROVED`, `IMPLEMENTED` or `DEPRECATED`):
 
 ## Definition
 
-- Business definition:
-- Формула:
-- Numerator:
-- Denominator:
-- Unit/currency:
-- Additivity: `additive | semi-additive | non-additive`
-
-## Data contract
-
+- Formula, numerator and denominator:
+- Unit, currency and additivity:
 - Result grain:
-- Source models:
-- Required joins и cardinality:
-- Reporting date:
-- Date behavior / as-of rule:
-- Included population:
-- Excluded population:
-- NULL/unknown handling:
-- Currency/FX rule:
-- Duplicate handling:
+- Source models, joins and cardinality:
+- Reporting date and historical as-of rule:
+- Included and excluded populations:
+- Nulls, duplicates and FX treatment:
 
-## Semantic behavior
+## Report behaviour
 
-- Technical SQL field/model:
-- DAX measure:
-- Expected slicers:
-- Slicers intentionally ignored:
-- Drill-through business ID:
-- Display format:
+- SQL model and DAX measure:
+- Active relationships, expected slicers and ignored slicers:
+- Drill-through business ID and display format:
 
 ## Controls
 
-- Reconciliation query:
-- Control total:
-- Control slices:
-- DQ guardrails:
-- Release threshold:
-- Expected edge cases:
-
-## Change log
+- Independent SQL and control values:
+- Test slices and edge cases:
+- Data quality guardrails and release threshold:
 
 | Date | Decision | Approver | Ticket |
 | --- | --- | --- | --- |

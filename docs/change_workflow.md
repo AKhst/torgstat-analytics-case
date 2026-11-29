@@ -1,56 +1,32 @@
-# Workflow изменения данных
+# Change Workflow
 
-## Цель
+Agree on the business question and expected result before changing a source,
+metric or report. Start with a [work item](templates/work_item.md). When a
+decision changes metric meaning, document the grain, population, date, unit
+and exclusions in a [metric specification](templates/metric_spec.md).
 
-Не допускать ситуации, когда CSV, importer, raw, staging, marts и документация описывают разные версии данных.
+## Source or contract changes
 
-## Обязательная последовательность
+1. Record the decision and update the [business rule](business_rules.md) and
+   [data contract](data_contract.md).
+2. Update the generator, validate the CSV and align the importer's
+   `FILE_SCHEMAS` with the raw source declaration.
+3. Update affected staging SQL and YAML contracts, marts and tests.
+4. Run a focused dbt build and then the full validation chain. Review lineage
+   and model descriptions when they are part of the change.
+5. Update the Power BI field bindings or visuals if the contract changes what
+   people see.
 
-```text
-Business rule
-→ Data Contract
-→ Generator
-→ CSV validation
-→ Import contract
-→ Raw source declaration
-→ Staging model and contract
-→ Mart model and metric definition
-→ Tests
-→ dbt Docs
-→ Visualization
-```
+## Metric or report changes
 
-## Шаги изменения
+1. Reproduce the current result and write an independent SQL expectation.
+2. Update the affected mart, measure or report fields. A display-only change
+   can start in Power BI when the existing data contract already supports it.
+3. Compare SQL, DAX and the rendered visual under the same filters. Confirm
+   the selected date relationship and inspect a representative business ID.
+4. Record the results and limitations, review the staged diff and commit the
+   files together.
 
-1. Создать или изменить business rule.
-2. Получить для правила статус `APPROVED`.
-3. Обновить поля и grain в Data Contract.
-4. Изменить генератор.
-5. Проверить CSV вручную и автоматическими проверками.
-6. Обновить `FILE_SCHEMAS` в importer.
-7. Обновить dbt source и source tests.
-8. Обновить staging SQL и YAML contract.
-9. Обновить затронутые marts и определения показателей.
-10. Запустить ограниченный dbt build для изменённой ветки.
-11. Запустить полный dbt build.
-12. Проверить lineage и описания в dbt Docs.
-13. Только после этого менять визуализацию.
-
-## Карточка изменения
-
-```markdown
-Change ID: DATA-001
-Status: DRAFT | APPROVED | IMPLEMENTED
-Reason:
-Business rule:
-Affected source files:
-Affected dbt models:
-Affected metrics:
-Backward compatibility:
-Data Quality impact:
-Validation commands:
-```
-
-## Правило остановки
-
-Если непонятно, как новое поле влияет на grain, валюту, сумму или историчность, изменение не реализуется до принятия бизнес-решения.
+If the change needs a decision on grain, currency, population or timing,
+record it as `Decision needed`. Keep the current verified definition available
+until the decision and its acceptance examples are agreed.

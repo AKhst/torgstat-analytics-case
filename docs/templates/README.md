@@ -1,13 +1,11 @@
-# Рабочие шаблоны
+# Working Templates
 
-Скопируйте нужный файл в локальную папку evidence или в описание учебного
-ticket. Не заполняйте шаблон «для галочки»: каждая секция должна помогать
-принять решение, проверить расчёт или передать проблему владельцу.
+Copy the appropriate template into the ticket or evidence file. Use fields
+that help a reviewer decide, reproduce a result or route an issue.
 
-- [`work_item.md`](work_item.md) — задача на изменение модели, KPI или report.
-- [`metric_spec.md`](metric_spec.md) — однозначное определение метрики.
-- [`incident_report.md`](incident_report.md) — расследование сбоя или DQ issue.
-- [`release_checklist.md`](release_checklist.md) — evidence перед merge/release.
+- [Work item](work_item.md) for a data, metric or report change.
+- [Metric specification](metric_spec.md) for the population, date and formula.
+- [Incident report](incident_report.md) for investigation and prevention.
+- [Release checklist](release_checklist.md) for validation and handoff.
 
-Секреты, `.env`, реальные персональные данные и credentials в evidence и Git не
-добавляются.
+Use synthetic examples and keep credentials and local settings out of evidence.

@@ -1,47 +1,18 @@
-# Release checklist: [VERSION / TICKET]
+# Release Checklist for [Version or Ticket]
 
-## Scope and approval
+- [ ] The business decision, approval and diff agree.
+- [ ] Runtime, commit, source batch and FX provenance are recorded.
+- [ ] Freshness, row and key parity, dbt build and blocking tests passed.
+- [ ] Independent SQL totals and data quality populations are explained.
+- [ ] PBIP source validation passed.
+- [ ] Desktop refreshed the same batch and DAX matches SQL under the control filters.
+- [ ] Slicers, interactions and business-ID detail passed report acceptance.
+- [ ] The staged diff contains intentional changes and no passwords, caches or local hostnames.
+- [ ] The documentation records relevant limitations and how to recover.
 
-- [ ] Ticket содержит business question и decision
-- [ ] Metric/contract changes имеют owner и `APPROVED` status
-- [ ] Scope соответствует diff
-- [ ] Known limitations записаны
-- [ ] UAT owner определён
-
-## Data and dbt
-
-- [ ] Source freshness/availability проверена
-- [ ] Row counts и ключи сверены
-- [ ] `dbt build` прошёл
-- [ ] Singular и generic tests прошли
-- [ ] Critical totals независимо пересчитаны SQL
-- [ ] DQ populations объяснены
-
-## Power BI
-
-- [ ] PBIP validator и regression tests прошли
-- [ ] DAX reconciled с mart SQL
-- [ ] Date relationships работают ожидаемо
-- [ ] Slicers и visual interactions проверены
-- [ ] Drill-through раскрывает business ID
-- [ ] Empty/error states просмотрены
-- [ ] Credentials, LAN IP и local cache не попали в diff
-
-## Git and documentation
-
-- [ ] Power BI Desktop закрыт перед pull/merge
-- [ ] `git status` просмотрен
-- [ ] `git diff` и `git diff --cached` просмотрены
-- [ ] Только намеренные PBIR/TMDL normalization changes включены
-- [ ] Business case, rules, contract и runbook обновлены при необходимости
-- [ ] Secret scan не обнаружил чувствительных данных
-
-## Release and rollback
-
-- Release owner:
-- Release timestamp:
-- Commit/tag:
-- Refresh evidence:
-- UAT result:
+- Release owner and time:
+- Commit or tag:
+- Evidence:
+- Acceptance result and outstanding limitations:
 - Rollback procedure:
-- Final decision: `GO | GO WITH WARNING | NO-GO`
+- Decision (`GO`, `GO WITH WARNING` or `NO-GO`):
