@@ -1,11 +1,11 @@
-"""Интерактивный Chat-to-Data агент Gemini для аналитики продаж.
+"""Interactive Gemini chat-to-data prototype for invoice analytics.
 
-Пример запуска:
+Example:
     export GEMINI_API_KEY="..."
-    python scripts/gemini_data_agent.py "Какая выручка по плану Pro за 2023-06?"
+    python scripts/gemini_data_agent.py "What was the eligible net invoice amount for Pro in 2024-03?"
 
-По умолчанию агент читает только проверенные витрины PostgreSQL под read-only
-ролью. Режим CSV доступен исключительно для локальной отладки.
+The default source is the converted PostgreSQL mart, read through the BI role.
+CSV mode returns source-currency subtotals for debugging.
 """
 
 from __future__ import annotations
@@ -24,27 +24,24 @@ from sqlalchemy import URL, create_engine, text
 DEFAULT_MODEL_NAME = "gemini-3.8-flash"
 MAX_TOOL_ROUNDS = 5
 SYSTEM_INSTRUCTION = """
-Ты строгий и профессиональный аналитик данных для проекта Torgstat.
+You are a data analyst for the synthetic Torgstat billing case.
 
-Правила работы:
-1. Отвечай только на основании данных, возвращенных доступными инструментами.
-2. Не придумывай значения, строки, валюты, периоды или бизнес-выводы.
-3. Если для ответа нужны продажи или счета, обязательно используй get_sales_metrics.
-4. Явно называй период, категорию, валюту и показатель, о котором говоришь.
-5. total_net_amount_usd означает eligible net invoice amount в USD,
-    рассчитанный витриной; не называй его cash collection или accounting revenue.
-6. Если данных недостаточно или запрос неоднозначен, честно сообщи об этом
-   и попроси уточнить запрос.
-7. Не показывай внутренний JSON вызова инструмента; дай короткий понятный
-   аналитический ответ и укажи ограничения результата.
+1. Call get_sales_metrics for questions about invoice data. Use "all" for all plans.
+2. Base numerical claims on tool results. State the issue-date period, plan,
+   measure and currency. Ask for clarification when the request is ambiguous.
+3. total_net_amount_usd means eligible paid invoice net amount converted by
+   the mart. Cash collection and recognised revenue use different measures.
+4. In CSV mode, describe only the raw subtotals for each source currency.
+   They have no FX conversion or mart eligibility checks.
+5. Give a concise answer with its relevant limitations.
 """.strip()
 
 _sales_data: pd.DataFrame | None = None
-_data_source = "неизвестный источник"
+_data_source = "unknown source"
 
 
 def load_sales_data(data_dir: Path) -> pd.DataFrame:
-    """Загрузить инвойсы и справочник планов в единый аналитический DataFrame."""
+    """Join raw CSV invoices to plan names for debugging."""
     invoices_path = data_dir / "invoices.csv"
     plans_path = data_dir / "plans.csv"
     invoices = pd.read_csv(invoices_path, parse_dates=["issued_at"])
@@ -57,12 +54,11 @@ def load_sales_data(data_dir: Path) -> pd.DataFrame:
         validate="many_to_one",
     )
     sales["plan_name"] = sales["plan_name"].fillna("Unknown")
-    sales["analytics_net_amount_usd"] = sales["net_amount"]
     return sales
 
 
 def build_mart_database_url() -> URL:
-    """Создать URL к marts с учётной записью только для чтения."""
+    """Build the connection URL with read-only credentials."""
     required_environment = (
         "READONLY_USER",
         "READONLY_PASSWORD",
@@ -73,7 +69,7 @@ def build_mart_database_url() -> URL:
     missing = [name for name in required_environment if not os.getenv(name)]
     if missing:
         raise RuntimeError(
-            "Для источника marts не заданы переменные PostgreSQL: "
+            "PostgreSQL settings are missing for the mart source: "
             + ", ".join(missing)
         )
 
@@ -88,10 +84,10 @@ def build_mart_database_url() -> URL:
 
 
 def load_mart_data() -> pd.DataFrame:
-    """Загрузить проверенные eligible invoice-данные из PostgreSQL marts."""
+    """Load eligible invoice rows that have a USD amount."""
     schema = os.getenv("MARTS_SCHEMA", "marts")
     if not schema.replace("_", "").isalnum():
-        raise ValueError("MARTS_SCHEMA содержит недопустимое имя схемы")
+        raise ValueError("MARTS_SCHEMA contains an invalid schema name")
 
     query = text(f"""
         select
@@ -107,24 +103,25 @@ def load_mart_data() -> pd.DataFrame:
           and invoices.analytics_net_amount_usd is not null
     """)
     engine = create_engine(build_mart_database_url())
-    with engine.connect() as connection:
-        sales = pd.read_sql(query, connection, parse_dates=["issued_at"])
-    engine.dispose()
-    return sales
+    try:
+        with engine.connect() as connection:
+            return pd.read_sql(query, connection, parse_dates=["issued_at"])
+    finally:
+        engine.dispose()
 
 
 def configure_data(data: pd.DataFrame, source_description: str) -> None:
-    """Установить источник данных, который будет использоваться инструментом."""
+    """Set the tool's data source."""
     global _data_source, _sales_data
     _sales_data = data
     _data_source = source_description
 
 
 def _period_bounds(period: str) -> tuple[pd.Timestamp, pd.Timestamp]:
-    """Преобразовать YYYY или YYYY-MM или YYYY-MM-DD в границы периода."""
+    """Convert YYYY, YYYY-MM or YYYY-MM-DD into date bounds."""
     normalized_period = period.strip()
     if not re.fullmatch(r"\d{4}(?:-\d{2})?(?:-\d{2})?", normalized_period):
-        raise ValueError("period должен иметь формат YYYY, YYYY-MM или YYYY-MM-DD")
+        raise ValueError("period must use the YYYY, YYYY-MM or YYYY-MM-DD format")
 
     if re.fullmatch(r"\d{4}", normalized_period):
         parsed_period = pd.Period(normalized_period, freq="Y")
@@ -136,14 +133,12 @@ def _period_bounds(period: str) -> tuple[pd.Timestamp, pd.Timestamp]:
 
 
 def get_sales_metrics(category: str, period: str) -> dict[str, Any]:
-    """Вернуть агрегаты продаж по плану и периоду.
+    """Return invoice aggregates for a plan and issue-date period.
 
-    В этом демо category соответствует plan_name (например, ``Pro``),
-    а period фильтрует дату выпуска инвойса issued_at. В продакшене внутри
-    этой функции можно заменить DataFrame-фильтр на параметризованный SQL.
+    Category is a plan name or "all". Period uses YYYY, YYYY-MM or YYYY-MM-DD.
     """
     if _sales_data is None:
-        raise RuntimeError("Источник данных не настроен")
+        raise RuntimeError("The data source has not been configured")
 
     start_date, end_date = _period_bounds(period)
     filtered = _sales_data.loc[
@@ -151,41 +146,42 @@ def get_sales_metrics(category: str, period: str) -> dict[str, Any]:
     ].copy()
 
     normalized_category = category.strip().casefold()
-    if normalized_category not in {"", "all", "все"}:
+    if normalized_category not in {"", "all", "\u0432\u0441\u0435"}:
         filtered = filtered.loc[
             filtered["plan_name"].astype(str).str.casefold() == normalized_category
         ]
 
-    currency_totals = (
-        filtered.groupby("currency", dropna=False)["analytics_net_amount_usd"]
+    has_usd_conversion = "analytics_net_amount_usd" in filtered.columns
+    amount_column = "analytics_net_amount_usd" if has_usd_conversion else "net_amount"
+    currency_totals = {
+        str(currency): float(amount)
+        for currency, amount in filtered.groupby("currency")[amount_column]
         .sum()
         .round(2)
-        .to_dict()
-    )
-
-    return {
+        .items()
+    }
+    result = {
         "category": category,
         "period": period,
         "period_field": "issued_at",
         "invoice_count": int(len(filtered)),
         "paid_invoice_count": int((filtered["payment_status"] == "paid").sum()),
-        "net_amount_usd_by_source_currency": {
-            str(currency): float(amount)
-            for currency, amount in currency_totals.items()
-        },
-        "total_net_amount_usd": float(
-            filtered["analytics_net_amount_usd"].sum().round(2)
-        ),
         "data_source": _data_source,
     }
+    if has_usd_conversion:
+        result["net_amount_usd_by_source_currency"] = currency_totals
+        result["total_net_amount_usd"] = float(filtered[amount_column].sum().round(2))
+    else:
+        result["net_amount_by_source_currency"] = currency_totals
+    return result
 
 
 def create_client() -> Any:
-    """Создать Gemini-клиент, не позволяя ключу попадать в код или Git."""
+    """Create the Gemini client with a local API key."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError(
-            "Не задан GEMINI_API_KEY. Установите переменную окружения перед запуском."
+            "Set GEMINI_API_KEY in the local environment before running the agent."
         )
     from google import genai
 
@@ -193,7 +189,7 @@ def create_client() -> Any:
 
 
 def answer_question(client: Any, question: str) -> str:
-    """Выполнить ручной цикл Gemini: вопрос -> tool -> tool result -> ответ."""
+    """Ask Gemini, execute the declared tool and return the final answer."""
     from google.genai import types
 
     contents: list[Any] = [question]
@@ -212,12 +208,12 @@ def answer_question(client: Any, question: str) -> str:
         )
         function_calls = response.function_calls or []
         if not function_calls:
-            return response.text or "Модель не вернула текстовый ответ."
+            return response.text or "The model returned no text answer."
 
         contents.append(response.candidates[0].content)
         for function_call in function_calls:
             if function_call.name != "get_sales_metrics":
-                raise RuntimeError(f"Неизвестный инструмент: {function_call.name}")
+                raise RuntimeError(f"Unknown tool: {function_call.name}")
 
             arguments = dict(function_call.args or {})
             try:
@@ -237,30 +233,30 @@ def answer_question(client: Any, question: str) -> str:
                 )
             )
 
-    raise RuntimeError("Превышено максимальное число раундов вызова инструментов")
+    raise RuntimeError("Maximum number of tool-call rounds exceeded")
 
 
 def parse_args() -> argparse.Namespace:
-    """Разобрать аргументы командной строки."""
+    """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("question", nargs="?", help="Вопрос на естественном языке")
+    parser.add_argument("question", nargs="?", help="Question in natural language")
     parser.add_argument(
         "--data-dir",
         type=Path,
         default=Path(__file__).resolve().parents[1] / "data",
-        help="Каталог с invoices.csv и plans.csv",
+        help="Directory containing invoices.csv and plans.csv",
     )
     parser.add_argument(
         "--source",
         choices=("mart", "csv"),
         default="mart",
-        help="Источник данных: проверенная PostgreSQL-витрина или CSV для отладки",
+        help="Converted PostgreSQL mart or raw CSVs for debugging",
     )
     return parser.parse_args()
 
 
 def main() -> None:
-    """Запустить одноразовый запрос или небольшой интерактивный режим."""
+    """Run a one-off question or an interactive session."""
     load_dotenv()
     from google.genai import errors
 
@@ -282,40 +278,34 @@ def main() -> None:
             print(answer_question(client, args.question))
         except httpx.ProxyError as error:
             raise RuntimeError(
-                "Gemini API недоступен через текущий proxy. "
-                "Разрешите generativelanguage.googleapis.com в proxy ruleset "
-                "или запустите на сети без блокировки Google API. "
-                f"Детали: {error}"
+                "The Gemini API request failed through the configured proxy. "
+                f"Details: {error}"
             ) from error
         except errors.ClientError as error:
             if error.code == 429:
                 raise RuntimeError(
-                    "Gemini API отклонил запрос: исчерпана квота проекта (429). "
-                    "Проверьте лимиты и billing в Google AI Studio. "
-                    "Смена модели может не помочь, если лимит общий для проекта."
+                    "Gemini API returned 429. Check the project's rate limits and quota."
                 ) from error
             raise
         return
 
-    print("Введите вопрос о продажах. Для выхода введите exit или quit.")
+    print("Ask a billing question. Enter exit or quit to finish.")
     while True:
         question = input("> ").strip()
-        if question.casefold() in {"exit", "quit", "выход"}:
+        if question.casefold() in {"exit", "quit", "\u0432\u044b\u0445\u043e\u0434"}:
             break
         if question:
             try:
                 print(answer_question(client, question))
             except httpx.ProxyError as error:
                 print(
-                    "Ошибка сети: текущий proxy блокирует Gemini API. "
-                    "Разрешите generativelanguage.googleapis.com в proxy ruleset. "
-                    f"Детали: {error}"
+                    "The Gemini API request failed through the configured proxy. "
+                    f"Details: {error}"
                 )
             except errors.ClientError as error:
                 if error.code == 429:
                     print(
-                        "Ошибка Gemini: исчерпана квота проекта (429). "
-                        "Проверьте лимиты и billing в Google AI Studio."
+                        "Gemini API returned 429. Check the project's rate limits and quota."
                     )
                 else:
                     raise

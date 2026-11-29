@@ -1,5 +1,7 @@
 import os
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import pandas as pd
@@ -41,6 +43,29 @@ class GeminiDataAgentTests(unittest.TestCase):
         self.assertEqual(result["paid_invoice_count"], 0)
         self.assertEqual(result["total_net_amount_usd"], 0.0)
         self.assertEqual(result["net_amount_usd_by_source_currency"], {})
+
+    def test_all_plans_accepts_existing_alias(self) -> None:
+        result = agent.get_sales_metrics("\u0432\u0441\u0435", "2024")
+
+        self.assertEqual(result["invoice_count"], 3)
+        self.assertEqual(result["total_net_amount_usd"], 62.5)
+
+    def test_csv_amounts_remain_in_source_currency(self) -> None:
+        with TemporaryDirectory() as directory:
+            data_dir = Path(directory)
+            (data_dir / "plans.csv").write_text("plan_id,plan_name\n3,Pro\n", encoding="utf-8")
+            (data_dir / "invoices.csv").write_text(
+                "issued_at,plan_id,currency,payment_status,net_amount\n"
+                "2024-03-01,3,EUR,paid,79.00\n"
+                "2024-03-02,3,GBP,paid,79.00\n",
+                encoding="utf-8",
+            )
+            agent.configure_data(agent.load_sales_data(data_dir), "raw CSV test")
+
+        result = agent.get_sales_metrics("Pro", "2024-03")
+
+        self.assertEqual(result["net_amount_by_source_currency"], {"EUR": 79.0, "GBP": 79.0})
+        self.assertNotIn("total_net_amount_usd", result)
 
     def test_period_requires_supported_format(self) -> None:
         with self.assertRaisesRegex(ValueError, "period"):
