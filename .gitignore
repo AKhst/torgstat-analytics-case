@@ -2,10 +2,10 @@
 .obsidian/
 .obsidian/**
 
-# Вспомогательные скрытые файлы macOS
+# macOS metadata
 .DS_Store
 
-# Опционально — корзина Obsidian и временные файлы
+# Obsidian trash and temporary files
 .trash/
 *.tmp
 
@@ -78,6 +78,7 @@ data/
 
 *.csv
 *.xlsx
+!torgstat_dbt/seeds/country_reference.csv
 /data/
 
 # Keep dataset documentation under version control

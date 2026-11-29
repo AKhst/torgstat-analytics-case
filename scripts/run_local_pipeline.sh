@@ -18,7 +18,7 @@ set -a
 source .env
 set +a
 
-docker compose up -d
+docker compose up -d --wait --wait-timeout 90 postgres
 ./check_postgres.sh
 
 .venv/bin/python scripts/generate_data.py
