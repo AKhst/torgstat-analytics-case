@@ -1,182 +1,99 @@
-# Шпаргалка: Mac pipeline и Power BI в Windows VM
+# Daily Runbook
 
-## Где что работает
+Run warehouse commands from the repository root on the Mac or another
+Docker/Python host. Run Power BI Desktop in Windows.
 
-- **Mac:** Docker, PostgreSQL, Python, генерация данных и dbt.
-- **Windows VM:** Power BI Desktop, VS Code и рабочая копия Git.
-- **Адрес PostgreSQL из Windows:** `<YOUR_MAC_LOCAL_HOSTNAME>.local:5433`.
-- **База:** `torgdb`.
-
-После обычного перезапуска Windows VM полный pipeline запускать не нужно. Если PostgreSQL на Mac уже работает, достаточно проверить порт и открыть PBIP.
-
-## Обычный старт после перезапуска Windows VM
-
-В Windows PowerShell:
-
-```powershell
-cd C:\Users\PBI_user\Desktop\PBI_project\torgstat-analytics-case
-$macHostName = "YOUR_MAC_LOCAL_HOSTNAME.local"
-Test-NetConnection $macHostName -Port 5433
-git pull --ff-only
-Start-Process ".\report\power_bi\TorgstatAnalytics.pbip"
-```
-
-Продолжать можно только при:
-
-```text
-TcpTestSucceeded : True
-```
-
-После открытия Power BI:
-
-1. Если требуется, откройте `Home → Transform data → Edit parameters`.
-2. Установите `Server = YOUR_MAC_LOCAL_HOSTNAME.local:5433`.
-3. Оставьте `Database = torgdb`.
-4. Используйте `READONLY_USER` и `READONLY_PASSWORD` из Mac `.env`.
-5. Выполните `Apply changes → Refresh`.
-
-Значение `localhost:5433` хранится в Git как переносимое значение по умолчанию. Локальное имя Mac не следует добавлять в публичный коммит.
-
-## Если Windows не видит PostgreSQL
-
-Если `TcpTestSucceeded` равен `False`, перейдите на Mac. Убедитесь, что Docker запущен, затем в Terminal:
+## Start or diagnose PostgreSQL
 
 ```bash
-cd /path/to/torgstat-analytics-case
-docker compose up -d postgres
+docker compose up -d --wait --wait-timeout 90 postgres
 docker compose ps postgres
 ./check_postgres.sh
-nc -vz localhost 5433
 ```
 
-После этого снова в Windows:
-
-```powershell
-$macHostName = "YOUR_MAC_LOCAL_HOSTNAME.local"
-Test-NetConnection $macHostName -Port 5433
-```
-
-Диагностика контейнера на Mac:
+For a connection problem, check that the container is healthy and the host
+port from `.env` is published:
 
 ```bash
 docker compose logs --tail=100 postgres
 docker compose port postgres 5432
-lsof -nP -iTCP:5433 -sTCP:LISTEN
+nc -vz localhost 5433
 ```
 
-Ожидаемая публикация Docker — `0.0.0.0:5433` или `*:5433`.
+Use your configured port if it differs from `5433`. If dbt reports
+authentication failure, source the repository's `.env` and use the project
+profile. The app role uses `APP_DB_USER` and `APP_DB_PASSWORD`; Power BI uses
+the read-only role. The database initialises roles only on an empty data
+directory. With an existing installation, check [the init guide](../init/README.md)
+before changing credentials.
 
-## Быстрый пересчёт данных на Mac
-
-Используйте, когда изменились генератор, importer, dbt-модели или требуется пересоздать тестовые данные. Существующий файл FX будет использован повторно:
-
-```bash
-cd /path/to/torgstat-analytics-case
-./scripts/run_local_pipeline.sh --skip-fx
-```
-
-Скрипт:
-
-1. запускает PostgreSQL;
-2. проверяет базу и роли;
-3. заново генерирует CSV;
-4. импортирует raw-таблицы;
-5. выполняет `dbt build`;
-6. проверяет структуру PBIP.
-
-Импорт заменяет raw-таблицы, поэтому для обычного открытия отчёта этот запуск не нужен.
-
-## Полный pipeline с обновлением FX
-
-Используйте, когда необходимо повторно скачать исторические курсы валют:
+## Build models from the current raw batch
 
 ```bash
-cd /path/to/torgstat-analytics-case
-./scripts/run_local_pipeline.sh
-```
-
-## Только dbt build
-
-Если исходные данные уже загружены и изменились только dbt-модели:
-
-```bash
-cd /path/to/torgstat-analytics-case
 set -a
 source .env
 set +a
+
 .venv/bin/python -m dbt.cli.main build \
   --project-dir torgstat_dbt \
   --profiles-dir torgstat_dbt
 ```
 
-После успешного `dbt build` выполните `Refresh` в Power BI.
+`dbt build` follows model dependencies, loads the country seed and applies
+tests. For connection diagnosis use the same arguments with `dbt debug`.
+To run only the existing tests against already built relations, use
+`dbt test` with the same arguments. After a green build, refresh Power BI.
 
-## Проверка PBIP
+## Replace the local synthetic batch
 
-На Mac:
+```bash
+./scripts/run_local_pipeline.sh
+```
+
+This command generates data, downloads FX and replaces the raw tables. It
+checks source freshness, builds dbt, runs the SQL audit and validates PBIP.
+Pass `--skip-fx` to reuse an existing `data/fx_rates.csv` with known provenance.
+For a routine report reopen, the existing batch is sufficient.
+
+## Open the report on Windows
+
+From the project folder in PowerShell, close Power BI Desktop before pulling.
+Check the current branch and local edits before continuing.
+
+```powershell
+git status --short --branch
+git pull --ff-only
+$macHostName = "YOUR_MAC_LOCAL_HOSTNAME.local"
+Test-NetConnection $macHostName -Port 5433
+```
+
+Use the warehouse host's DNS name if it differs from the example. When
+`TcpTestSucceeded` is `True`, open the project:
+
+```powershell
+Start-Process ".\report\power_bi\TorgstatAnalytics.pbip"
+```
+
+Set `Server` to the warehouse host and port (e.g.
+`YOUR_MAC_LOCAL_HOSTNAME.local:5433`), `Database` to `torgdb` or your configured
+name, and enter `READONLY_USER` and `READONLY_PASSWORD` locally. Apply changes
+and refresh. Use `localhost:5433` when Power BI and PostgreSQL share the same
+host. Check connections and refresh in the order in the
+[Power BI guide](../report/power_bi/README.md).
+
+## Review report changes before committing
+
+Run the checks from the root on a machine with Python. On Windows, substitute
+`python` for `.venv/bin/python`.
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -p "test_validate_power_bi_project.py"
 .venv/bin/python scripts/validate_power_bi_project.py
-```
-
-В Windows PowerShell:
-
-```powershell
-$env:UV_CACHE_DIR = "$env:TEMP\torgstat-uv-cache"
-uv run --offline python -m unittest discover -s tests -p "test_validate_power_bi_project.py"
-uv run --offline python scripts\validate_power_bi_project.py
-```
-
-Ожидаемый итог:
-
-```text
-OK
-Power BI project structure is valid.
-```
-
-## Сохранение изменений Power BI в Git
-
-Перед `git pull` закройте Power BI Desktop. После сохранения отчёта:
-
-```powershell
-cd C:\Users\PBI_user\Desktop\PBI_project\torgstat-analytics-case
-git status
+git status --short --branch
 git diff --check
-git diff
+git diff -- report/power_bi
 ```
 
-Проверьте, что персональный сервер не попадает в коммит:
-
-```powershell
-git diff -- ".\report\power_bi\TorgstatAnalytics.SemanticModel\definition\expressions.tmdl"
-```
-
-Затем добавьте только намеренные изменения, создайте коммит и отправьте его:
-
-```powershell
-git add <нужные-файлы>
-git commit -m "Describe Power BI change"
-git push
-```
-
-Не используйте `git add .`, пока не проверили `expressions.tmdl`, `.env` и остальные локальные настройки.
-
-## Короткая памятка: с чего начинать
-
-```text
-Обычный день:
-Windows Test-NetConnection → git pull → открыть PBIP → Refresh
-
-Нет соединения:
-Mac docker compose up → check_postgres.sh → Windows Test-NetConnection
-
-Изменились dbt-модели:
-Mac dbt build → Power BI Refresh
-
-Нужно пересоздать все тестовые данные:
-Mac run_local_pipeline.sh --skip-fx → Power BI Refresh
-
-Нужно обновить ещё и курсы валют:
-Mac run_local_pipeline.sh → Power BI Refresh
-```
+Keep personal hostnames, passwords and cache files local. Review
+`expressions.tmdl` explicitly before staging. See the [Git cheat sheet](git_cheatsheet.md)
+for commit and handoff commands.

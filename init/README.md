@@ -38,7 +38,7 @@ Docker Compose reads these values from the root `.env` file and passes them to t
 Start PostgreSQL from the repository root:
 
 ```bash
-docker compose up -d
+docker compose up -d --wait --wait-timeout 90 postgres
 ./check_postgres.sh
 ```
 
@@ -49,7 +49,7 @@ To initialize a fresh cluster without immediately deleting the old one:
 ```bash
 docker compose down
 mv postgres_data postgres_data.backup
-docker compose up -d
+docker compose up -d --wait --wait-timeout 90 postgres
 ```
 
 After confirming the new database works, remove the backup manually if it is no longer needed. Choose a different backup name if `postgres_data.backup` already exists.

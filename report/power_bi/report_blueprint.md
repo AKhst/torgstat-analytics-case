@@ -9,11 +9,11 @@ chart are implemented; breakdowns remain planned.
 
 Visuals:
 
-- KPI cards: `Net Revenue USD`, `Gross Revenue USD`, `Paid Invoices`, `Payment Success Rate`, `Active Paid Workspaces`.
+- KPI cards: `Net Revenue USD`, `Gross Revenue USD`, `Paid Invoices`, `Payment Success Rate`, `Subscriptions`, `Active Subscriptions`, `Canceled Subscriptions`, `Active Paid Workspaces`.
 - Line chart: `Net Revenue USD` by `dim_date[year_month]`.
 - Stacked column chart: `Net Revenue USD` by `dim_plans[plan_name]` and `dim_date[year_month]`.
 - Bar chart: `Net Revenue USD` by `dim_workspaces[customer_segment]`.
-- Matrix: country, active workspaces, paid workspaces, net revenue, payment success rate.
+- Matrix: workspace registration country, active workspaces, paid workspaces, net revenue, payment success rate.
 
 Default filters:
 
@@ -60,11 +60,14 @@ Delivery status: `PARTIAL` — KPI cards, mismatch trend and invoice/user detail
 tables are implemented; issue ownership and remediation state require a
 dedicated issue-grain mart.
 
+The mismatch trend has a flag filter in PBIR. Applying and verifying a
+mismatch-only filter on the detail table is part of Desktop acceptance.
+
 Visuals:
 
 - KPI cards: `Missing Invoice Currency Count`, `Invoice Amount Mismatch Count`, `Invalid User Created At Count`, `Missing User Country Count`, `FX Coverage Rate`.
 - Table: invoice ID, workspace ID, plan, status, source currency, mismatch flag, missing currency flag.
-- Table: user ID, workspace ID, role, country, invalid timestamp flag, missing country flag.
+- Table: user ID, workspace ID, role, user country, invalid timestamp flag, missing country flag.
 - Bar chart: data-quality issue counts by country or segment.
 
 Default filters:
@@ -95,3 +98,7 @@ Visuals:
 - Use compact cards and matrices. This is an operational SaaS report, not a marketing page.
 - Hide technical keys from normal pages after relationships are configured.
 - Put data-quality flags in a dedicated page and detail tooltips, not on every executive visual.
+
+The source project also includes the QA Revenue Trace page. Use its invoice
+ID slicer to inspect invoice eligibility, the selected FX rate and the USD
+net amount during reconciliation.

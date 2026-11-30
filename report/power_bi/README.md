@@ -30,17 +30,25 @@ The semantic model and report are authored as code. Power BI Desktop adds one PB
 
 The report currently contains:
 
-- `Executive Overview`: an invoice-date slicer, five KPI cards, and a monthly net-revenue line chart;
-- `QA Revenue Trace`: an invoice-level table for reconciling the revenue measure to its source rows;
+- `Executive Overview`: an invoice-date slicer, eight KPI cards and a monthly net-amount line chart;
+- `QA Revenue Trace`: an invoice ID slicer and an invoice-level table for reconciling eligible amounts to source rows;
 - `Data Quality Monitor`: five quality KPI cards, a customer-segment slicer, monthly invoice-mismatch trend, and invoice/user detail tables with business IDs and quality flags.
 
-The Executive Overview KPI strip uses `Net Revenue USD`, `Gross Revenue USD`, `Paid Invoices`, `Payment Success Rate`, and `Active Paid Workspaces`. The first four metrics are filtered by the active invoice-date relationship. `Active Paid Workspaces` is a current full-data subscription metric and does not respond to the invoice-date slicer.
+The four invoice cards are `Net Revenue USD`, `Gross Revenue USD`, `Paid Invoices`
+and `Payment Success Rate`. The invoice-date slicer filters these measures.
+`Subscriptions`, `Active Subscriptions`, `Canceled Subscriptions` and
+`Active Paid Workspaces` use the current subscription snapshot without an
+invoice-date relationship. The paid-plan definition is pending.
 
 `Net Revenue USD` is the current technical measure name. Its precise business
 meaning is `Eligible Paid Invoice Net USD (by issue date)`: analytics-eligible,
-paid invoices converted to USD and grouped by `issued_at`. It is not cash
-collection by `paid_at` and not accounting recognized revenue. Renaming the
-measure without breaking visuals is a planned semantic-model ticket.
+paid invoices converted to USD and grouped by `issued_at`. See the
+[business rules](../../docs/business_rules.md#financial-dates-and-delivery)
+for the separate cash and revenue timelines.
+
+Use `dim_workspaces[workspace_country_name]` for company registration country
+and `dim_users[user_country_name]` for user geography. They resolve each
+entity's own country code.
 
 The next planned report work is:
 
@@ -102,7 +110,7 @@ Avoid importing raw and staging tables into the first report. They are useful fo
 ## First Desktop Open
 
 1. Run the local pipeline and confirm `dbt build` succeeds.
-2. In Power BI Desktop, enable the PBIP, TMDL, and PBIR preview features.
+2. Use a Power BI Desktop build that supports PBIP, TMDL and PBIR.
 3. Open `TorgstatAnalytics.pbip`.
 4. Enter the local PostgreSQL read-only credentials when prompted.
 5. Apply changes and refresh the model.
@@ -133,6 +141,10 @@ Use `dim_date` as the shared reporting calendar. Avoid building production visua
 ## Data Quality Handoff
 
 The initial Data Quality page uses the existing measures for missing invoice currency, invoice amount mismatch, invalid user timestamps, missing user country, and FX coverage. Its record-level invoice and user tables include business IDs and quality flags so an issue can be traced back through marts, staging, raw tables, and the source extract. Use the table flags to isolate affected records; `loaded_at_utc` remains available in the semantic model for load-level lineage.
+
+The mismatch trend has a visual-level flag filter in PBIR. Check the invoice
+detail table and chart-to-table interaction in Desktop using the
+[validation runbook](../../docs/validation_runbook.md#sql-to-power-bi-comparison).
 
 An operational remediation workflow needs more than visual counts. Before handing issues to ERP or source-system owners, add a durable issue-grain model with issue code, entity and record ID, source system, field, severity, detected timestamp, batch lineage, owner team, resolution status, and ticket ID. Power BI should monitor and route the issue; the source record should be corrected in ERP and verified by a subsequent pipeline run.
 
