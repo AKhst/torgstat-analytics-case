@@ -3,6 +3,32 @@
   "name": "776c82f600e000a9b0d1",
   "displayName": "QA Revenue Trace",
   "displayOption": "FitToPage",
-  "height": 720,
-  "width": 1280
+  "height": 664,
+  "width": 1600,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EFF3F7'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
 }

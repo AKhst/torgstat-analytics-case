@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 
@@ -88,7 +89,66 @@ def validate_json_entry_points(errors: list[str]) -> None:
     load_json(MODEL_ROOT / "definition.pbism")
 
 
-def validate_report_definition(errors: list[str]) -> None:
+def visual_field_references(
+    payload: object, aliases: dict[str, str] | None = None
+) -> Iterator[tuple[str, str, str]]:
+    if isinstance(payload, list):
+        for item in payload:
+            yield from visual_field_references(item, aliases)
+    elif isinstance(payload, dict):
+        sources = {
+            entry["Name"]: entry["Entity"]
+            for entry in payload.get("From", [])
+            if "Name" in entry and "Entity" in entry
+        }
+        aliases = (aliases or {}) | sources
+        for kind in ("Column", "Measure"):
+            field = payload.get(kind)
+            if not isinstance(field, dict):
+                continue
+            source = field.get("Expression", {}).get("SourceRef", {})
+            entity = source.get("Entity") or aliases.get(source.get("Source"))
+            if entity and "Property" in field:
+                yield kind, entity, field["Property"]
+        for value in payload.values():
+            yield from visual_field_references(value, aliases)
+
+
+def validate_visual(
+    path: Path,
+    page: dict,
+    model_fields: dict[tuple[str, str], set[str]],
+    errors: list[str],
+) -> str:
+    visual = load_json(path)
+    name = path.parent.name
+    location = f"{page['name']}/visuals/{name}/visual.json"
+    if visual.get("name") != name:
+        errors.append(f"{location}: name must match its directory")
+
+    position = visual.get("position", {})
+    coordinates = [position.get(key) for key in ("x", "y", "width", "height")]
+    if any(not isinstance(value, (int, float)) for value in coordinates):
+        errors.append(f"{location}: missing or invalid position")
+    else:
+        left, top, width, height = coordinates
+        if (
+            min(left, top) < 0
+            or min(width, height) <= 0
+            or left + width > page["width"] + 1e-6
+            or top + height > page["height"] + 1e-6
+        ):
+            errors.append(f"{location}: position exceeds the page canvas")
+
+    for kind, table, field in sorted(set(visual_field_references(visual))):
+        if field not in model_fields.get((kind, table), set()):
+            errors.append(f"{location}: unknown {kind.lower()} {table}.{field}")
+    return name
+
+
+def validate_report_definition(
+    errors: list[str], model_fields: dict[tuple[str, str], set[str]]
+) -> None:
     version = load_json(REPORT_DEFINITION_ROOT / "version.json")
     if not re.fullmatch(r"[1-9][0-9]*\.(0|[1-9][0-9]*)\.0", version["version"]):
         errors.append("version.json: invalid PBIR version")
@@ -123,12 +183,27 @@ def validate_report_definition(errors: list[str]) -> None:
                 errors.append(
                     f"{page_name}/page.json: missing {required_property}"
                 )
+        if not {"name", "width", "height"} <= page.keys():
+            continue
+
+        visual_names = {
+            validate_visual(path, page, model_fields, errors)
+            for path in sorted((PAGES_ROOT / page_name / "visuals").glob("*/visual.json"))
+        }
+        for interaction in page.get("visualInteractions", []):
+            source, target = interaction.get("source"), interaction.get("target")
+            if source not in visual_names or target not in visual_names:
+                errors.append(
+                    f"{page_name}/page.json: interaction refers to missing visual "
+                    f"{source} -> {target}"
+                )
 
 
-def validate_tmdl(errors: list[str]) -> None:
+def validate_tmdl(errors: list[str]) -> dict[tuple[str, str], set[str]]:
     table_files = sorted(TABLE_ROOT.glob("*.tmdl"))
     table_names: set[str] = set()
     columns_by_table: dict[str, set[str]] = {}
+    measures_by_table: dict[str, set[str]] = {}
 
     for table_file in table_files:
         text = table_file.read_text(encoding="utf-8")
@@ -155,6 +230,11 @@ def validate_tmdl(errors: list[str]) -> None:
             unquote_tmdl_name(match.group(1))
             for line in lines
             if (match := COLUMN_NAME_PATTERN.match(line))
+        }
+        measures_by_table[table_name] = {
+            unquote_tmdl_name(match.group(1))
+            for line in lines
+            if (match := MEASURE_DECLARATION_PATTERN.match(line))
         }
 
         if "\tpartition " not in text:
@@ -189,19 +269,28 @@ def validate_tmdl(errors: list[str]) -> None:
                 f"relationships.tmdl: unknown column {table_name}.{column_name}"
             )
 
+    return {
+        (kind, table): fields
+        for kind, fields_by_table in (
+            ("Column", columns_by_table),
+            ("Measure", measures_by_table),
+        )
+        for table, fields in fields_by_table.items()
+    }
+
 
 def main() -> None:
     errors: list[str] = []
     validate_json_entry_points(errors)
-    validate_report_definition(errors)
-    validate_tmdl(errors)
+    model_fields = validate_tmdl(errors)
+    validate_report_definition(errors, model_fields)
 
     if errors:
         for error in errors:
             print(f"ERROR: {error}")
         raise SystemExit(1)
 
-    print("Power BI project structure is valid.")
+    print("Power BI project structure, visual layout and field references are valid.")
 
 
 if __name__ == "__main__":

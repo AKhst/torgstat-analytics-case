@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "c9f87b7e0c7d0d412cc4",
   "position": {
-    "x": 0,
-    "y": 0,
-    "z": 0,
-    "height": 563.68075117370893,
-    "width": 783.62441314554,
-    "tabOrder": 0
+    "x": 32,
+    "y": 232,
+    "z": 4000,
+    "height": 132,
+    "width": 1536,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "tableEx",
@@ -27,7 +27,23 @@
                 }
               },
               "queryRef": "fct_invoices_converted.invoice_id",
-              "nativeQueryRef": "invoice_id"
+              "nativeQueryRef": "invoice_id",
+              "displayName": "Invoice ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_invoices_converted"
+                    }
+                  },
+                  "Property": "workspace_id"
+                }
+              },
+              "queryRef": "fct_invoices_converted.workspace_id",
+              "nativeQueryRef": "workspace_id",
+              "displayName": "Workspace ID"
             },
             {
               "field": {
@@ -41,63 +57,8 @@
                 }
               },
               "queryRef": "fct_invoices_converted.issued_at",
-              "nativeQueryRef": "issued_at"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_invoices_converted"
-                    }
-                  },
-                  "Property": "source_currency_code"
-                }
-              },
-              "queryRef": "fct_invoices_converted.source_currency_code",
-              "nativeQueryRef": "source_currency_code"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_invoices_converted"
-                    }
-                  },
-                  "Property": "net_amount"
-                }
-              },
-              "queryRef": "fct_invoices_converted.net_amount",
-              "nativeQueryRef": "net_amount"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_invoices_converted"
-                    }
-                  },
-                  "Property": "fx_rate_to_usd"
-                }
-              },
-              "queryRef": "fct_invoices_converted.fx_rate_to_usd",
-              "nativeQueryRef": "fx_rate_to_usd"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_invoices_converted"
-                    }
-                  },
-                  "Property": "analytics_net_amount_usd"
-                }
-              },
-              "queryRef": "fct_invoices_converted.analytics_net_amount_usd",
-              "nativeQueryRef": "analytics_net_amount_usd"
+              "nativeQueryRef": "issued_at",
+              "displayName": "Issued"
             },
             {
               "field": {
@@ -111,7 +72,8 @@
                 }
               },
               "queryRef": "fct_invoices_converted.payment_status",
-              "nativeQueryRef": "payment_status"
+              "nativeQueryRef": "payment_status",
+              "displayName": "Payment status"
             },
             {
               "field": {
@@ -121,11 +83,72 @@
                       "Entity": "fct_invoices_converted"
                     }
                   },
-                  "Property": "is_analytics_eligible"
+                  "Property": "source_currency_code"
                 }
               },
-              "queryRef": "fct_invoices_converted.is_analytics_eligible",
-              "nativeQueryRef": "is_analytics_eligible"
+              "queryRef": "fct_invoices_converted.source_currency_code",
+              "nativeQueryRef": "source_currency_code",
+              "displayName": "Currency"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_invoices_converted"
+                    }
+                  },
+                  "Property": "net_amount"
+                }
+              },
+              "queryRef": "fct_invoices_converted.net_amount",
+              "nativeQueryRef": "net_amount",
+              "displayName": "Net"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_invoices_converted"
+                    }
+                  },
+                  "Property": "tax_amount"
+                }
+              },
+              "queryRef": "fct_invoices_converted.tax_amount",
+              "nativeQueryRef": "tax_amount",
+              "displayName": "Tax"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_invoices_converted"
+                    }
+                  },
+                  "Property": "gross_amount"
+                }
+              },
+              "queryRef": "fct_invoices_converted.gross_amount",
+              "nativeQueryRef": "gross_amount",
+              "displayName": "Gross"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_invoices_converted"
+                    }
+                  },
+                  "Property": "amount_reconciliation_difference"
+                }
+              },
+              "queryRef": "fct_invoices_converted.amount_reconciliation_difference",
+              "nativeQueryRef": "amount_reconciliation_difference",
+              "displayName": "Difference"
             }
           ]
         }
@@ -140,13 +163,282 @@
                     "Entity": "fct_invoices_converted"
                   }
                 },
-                "Property": "issued_at"
+                "Property": "invoice_id"
               }
             },
             "direction": "Ascending"
           }
         ]
       }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#14283F'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#EFF3F7'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#152C42'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#152C42'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#F5F8FB'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "textSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'1 · Original invoice amounts'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#152C42'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D6E1EA'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "stylePreset": [
+        {
+          "properties": {
+            "name": {
+              "expr": {
+                "Literal": {
+                  "Value": "'None'"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

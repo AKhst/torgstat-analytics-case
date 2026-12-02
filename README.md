@@ -15,8 +15,16 @@ Generated CSVs → PostgreSQL raw → dbt staging and marts → Power BI
   record the source file and row number.
 - **dbt:** type fields, test keys and relationships, and build dimensions,
   invoice facts, a billing mart and a shared country-code lookup.
-- **Power BI:** Executive Overview, QA Revenue Trace and Data Quality Monitor.
-  The `.pbip` project, semantic model (TMDL) and report (PBIR) are tracked in Git.
+- **Power BI:** billing KPIs, monthly trends and plan and country rankings,
+  a monitor for data defects, and a trace that explains why an invoice
+  contributes to the total or is excluded. See the
+  [report blueprint](report/power_bi/report_blueprint.md). PBIP, TMDL and PBIR
+  are tracked in Git.
+
+![Billing overview design preview with KPIs, a monthly trend, and rankings by plan and registration country](report/power_bi/preview/billing_overview.png)
+
+*Static layout preview using the reference synthetic batch. This is not a
+Power BI Desktop screenshot.*
 
 ## A three-minute walkthrough
 
@@ -26,10 +34,10 @@ Generated CSVs → PostgreSQL raw → dbt staging and marts → Power BI
 2. Follow invoice `10062` in the [QA-103 evidence](docs/evidence/QA-103_core_metrics_certification.md#amount-mismatch-invoice-10062).
    Its gross total exceeds net plus tax by 5.00 USD. The pipeline retains the
    invoice, flags the discrepancy and leaves its analytics amount empty.
-3. Open the PBIP in Power BI Desktop after supplying a running warehouse.
-   Compare the executive total with SQL and look up the excluded invoice on the
-   data quality page. Follow the [validation runbook](docs/validation_runbook.md)
-   for the control slices and Windows acceptance checks.
+3. Open the PBIP in Power BI Desktop with the warehouse running. Filter the
+   billing overview by plan or country, then use Data Quality Monitor to find
+   a mismatch and QA Revenue Trace to compare `10062` with `10001`. Use the
+   [validation runbook](docs/validation_runbook.md) to compare the report with SQL.
 
 The deterministic source covers 200 workspaces, 2,500 users, 180 subscriptions
 and 935 invoices. The [dataset guide](data/README.md) defines the grain (what a row

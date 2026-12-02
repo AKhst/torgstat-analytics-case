@@ -39,7 +39,8 @@ docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
 ```
 
 Expected results include a successful dbt build, `FINAL RESULT: PASS - all
-automated SQL checks passed.`, and `Power BI project structure is valid.`
+automated SQL checks passed.`, and
+`Power BI project structure, visual layout and field references are valid.`
 The SQL script returns a non-zero exit code when an obligatory check fails.
 
 | Layer | Check |
@@ -48,7 +49,7 @@ The SQL script returns a non-zero exit code when an obligatory check fails.
 | Raw to staging | Row parity, typed fields, visible quality flags |
 | Staging to marts | Key and row parity through joins, one converted row per invoice, continuous date dimension |
 | Finance | Eligibility, FX coverage and effective date, independent arithmetic and monthly billing grain |
-| PBIP source | Project paths, page IDs, table/column references in model relationships and measure format declarations |
+| PBIP source | Project paths, page and visual IDs, canvas bounds, interaction targets, model fields and measure format declarations |
 
 ## SQL-to-Power BI comparison
 
@@ -63,10 +64,14 @@ The SQL script returns a non-zero exit code when an obligatory check fails.
 4. Confirm the cancelled subscription measure and its Executive card.
    Inspect the country fields in both dimensions and confirm when invoice
    date, plan or workspace filters should affect each measure.
-5. Inspect chart-to-table interactions in Data Quality Monitor. The existing
-   mismatch line chart carries a flag filter. Verify the invoice detail table
-   separately and add a mismatch-only filter if the acceptance scenario
-   requires it.
+5. On Data Quality Monitor, verify that each detail table contains only its
+   flagged records. Select and clear an issue month on the mismatch trend:
+   only the mismatch detail table should narrow and reset.
+6. On QA Revenue Trace, select `10001` and `10062` in turn. Both tables
+   should show the same selected invoice and agree with the controls below.
+7. Check all three pages at normal viewing size. Look for clipped KPI
+   labels, date inputs, overlapping chart labels, table headers and
+   readable contrast. Capture the refreshed pages for the portfolio.
 
 In DAX Query View, a no-filter comparison can start with:
 

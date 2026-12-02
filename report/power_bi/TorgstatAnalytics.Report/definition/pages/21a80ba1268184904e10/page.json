@@ -3,6 +3,89 @@
   "name": "21a80ba1268184904e10",
   "displayName": "Data Quality Monitor",
   "displayOption": "FitToPage",
-  "height": 720,
-  "width": 1280
+  "height": 900,
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "6657efdfebb587b08316",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "af52c32da30000000009",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "281d003ea2e624d39e3c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "9c65c4924065b73d1004",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "fad250203e317ba2a9e9",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "02f230a00e890e476904",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "283a2c7473863e189405",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "b1d2c3e4f5a60718293a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "af52c32da3000000000d",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "c2e3f4a5b6c708192a3b",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ad9cb6008bec800669a6",
+      "target": "af52c32da30000000010",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#EFF3F7'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
 }
